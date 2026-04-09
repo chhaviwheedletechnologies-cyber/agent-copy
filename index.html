@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BirdAI Agent Dashboard</title>
+    <link rel="stylesheet" href="index.css">
+    <!-- FontAwesome for standard icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="background-effects">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+        <div class="circle circle-3"></div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- Left Column (5 Agents) -->
+        <div class="agent-column left-column">
+            <button class="agent-btn" data-agent="review_generation">
+                <i class="fa-regular fa-star"></i>
+                <span>Review Generation Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="review_response">
+                <i class="fa-regular fa-star-half-stroke"></i>
+                <span>Review Response Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="social_publishing">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span>Social Publishing Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="social_engagement">
+                <i class="fa-solid fa-users"></i>
+                <span>Social Engagement Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="reporting">
+                <i class="fa-regular fa-file-lines"></i>
+                <span>Reporting Agent</span>
+            </button>
+        </div>
+
+        <!-- Center Logo -->
+        <div class="center-logo">
+            <div class="logo-icon" style="color: #036cd8;">
+                <svg xmlns="http://www.w3.org/0000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="lucide lucide-bird">
+                    <path d="M16 7h.01" />
+                    <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+                    <path d="m20 7 2 .5-2 .5" />
+                    <path d="M10 18v3" />
+                    <path d="M14 17.75V21" />
+                    <path d="M7 18a6 6 0 0 0 3.84-10.61" />
+                </svg>
+            </div>
+            <h1>BirdAI</h1>
+        </div>
+
+        <!-- Right Column (5 Agents) -->
+        <div class="agent-column right-column">
+            <button class="agent-btn" data-agent="listings_optimization">
+                <i class="fa-solid fa-location-dot"></i>
+                <span>Listings Optimization Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="lead_generation">
+                <i class="fa-regular fa-user"></i>
+                <span>Lead Generation Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="contact_segmentation">
+                <i class="fa-regular fa-address-card"></i>
+                <span>Contact Segmentation Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="template_design">
+                <i class="fa-regular fa-file-code"></i>
+                <span>Template Design Agent</span>
+            </button>
+            <button class="agent-btn" data-agent="custom">
+                <i class="fa-regular fa-pen-to-square"></i>
+                <span>Custom Agent</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal for interaction -->
+    <div id="agentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="modalTitle">Agent Action</h2>
+            <div id="modalBody">
+                <p>Connecting to n8n AI Workflow...</p>
+                <!-- Dynamic form inputs based on the agent -->
+                <div id="formContainer"></div>
+                <button id="triggerAgentBtn">Run Agent Workflow</button>
+            </div>
+            <div id="responseContainer" style="display: none">
+                <h3>Agent Response:</h3>
+                <pre id="responseText">Waiting for AI...</pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

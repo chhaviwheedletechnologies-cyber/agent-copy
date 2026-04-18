@@ -1,0 +1,33 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@11.8.0
+2 info using node@v24.13.1
+3 silly config load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config load:file:/Users/mac/Desktop/multiple-agent/multiple-agent-work/.npmrc
+5 silly config load:file:/Users/mac/.npmrc
+6 silly config load:file:/usr/local/etc/npmrc
+7 verbose title npm install dotenv
+8 verbose argv "install" "dotenv"
+9 verbose logfile logs-max:10 dir:/Users/mac/Desktop/multiple-agent/multiple-agent-work/.npm-cache/_logs/2026-04-10T05_33_23_035Z-
+10 verbose logfile /Users/mac/Desktop/multiple-agent/multiple-agent-work/.npm-cache/_logs/2026-04-10T05_33_23_035Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+13 silly idealTree buildDeps
+14 silly fetch manifest dotenv@*
+15 silly packumentCache full:https://registry.npmjs.org/dotenv cache-miss
+16 http fetch GET 200 https://registry.npmjs.org/dotenv 81ms (cache miss)
+17 silly packumentCache full:https://registry.npmjs.org/dotenv set size:undefined disposed:false
+18 silly placeDep ROOT dotenv@17.4.1 OK for: multiple-agent-work@1.0.0 want: *
+19 silly reify moves {}
+20 silly audit bulk request { dotenv: [ '17.4.1' ] }
+21 http cache dotenv@https://registry.npmjs.org/dotenv/-/dotenv-17.4.1.tgz 0ms (cache hit)
+22 silly tarball no local data for dotenv@https://registry.npmjs.org/dotenv/-/dotenv-17.4.1.tgz. Extracting by manifest.
+23 http fetch GET 200 https://registry.npmjs.org/dotenv/-/dotenv-17.4.1.tgz 68ms (cache miss)
+24 http fetch POST 200 https://registry.npmjs.org/-/npm/v1/security/advisories/bulk 282ms
+25 silly audit report {}
+26 silly ADD node_modules/dotenv
+27 verbose cwd /Users/mac/Desktop/multiple-agent/multiple-agent-work
+28 verbose os Darwin 25.3.0
+29 verbose node v24.13.1
+30 verbose npm  v11.8.0
+31 verbose exit 0
+32 info ok

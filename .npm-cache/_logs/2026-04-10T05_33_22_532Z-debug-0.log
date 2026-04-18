@@ -1,0 +1,40 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@11.8.0
+2 info using node@v24.13.1
+3 silly config load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config load:file:/Users/mac/Desktop/multiple-agent/multiple-agent-work/.npmrc
+5 silly config load:file:/Users/mac/.npmrc
+6 silly config load:file:/usr/local/etc/npmrc
+7 verbose title npm init
+8 verbose argv "init" "--yes"
+9 verbose logfile logs-max:10 dir:/Users/mac/Desktop/multiple-agent/multiple-agent-work/.npm-cache/_logs/2026-04-10T05_33_22_532Z-
+10 verbose logfile /Users/mac/Desktop/multiple-agent/multiple-agent-work/.npm-cache/_logs/2026-04-10T05_33_22_532Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly package data {
+12 silly package data   name: 'multiple-agent-work',
+12 silly package data   version: '1.0.0',
+12 silly package data   description: '',
+12 silly package data   main: 'script.js',
+12 silly package data   scripts: {
+12 silly package data     test: 'echo "Error: no test specified" && exit 1',
+12 silly package data     start: 'node server.js'
+12 silly package data   },
+12 silly package data   repository: {
+12 silly package data     type: 'git',
+12 silly package data     url: 'git+https://github.com/lokeshkumardevg/multiple-agent-work.git'
+12 silly package data   },
+12 silly package data   keywords: [],
+12 silly package data   author: '',
+12 silly package data   license: 'ISC',
+12 silly package data   type: 'commonjs',
+12 silly package data   bugs: {
+12 silly package data     url: 'https://github.com/lokeshkumardevg/multiple-agent-work/issues'
+12 silly package data   },
+12 silly package data   homepage: 'https://github.com/lokeshkumardevg/multiple-agent-work#readme'
+12 silly package data }
+13 verbose cwd /Users/mac/Desktop/multiple-agent/multiple-agent-work
+14 verbose os Darwin 25.3.0
+15 verbose node v24.13.1
+16 verbose npm  v11.8.0
+17 verbose exit 0
+18 info ok

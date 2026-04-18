@@ -1,13 +1,16 @@
+require('dotenv').config();
 const http = require('http');
 const https = require('https');
 
-const PORT = 3080;
+const PORT = 3000;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-const callOpenAI = (prompt, res) => {
+const callOpenAI = (prompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500) => {
     const data = JSON.stringify({
-        model: 'gpt-3.5-turbo',
-        messages: [{ role: 'user', content: prompt }]
+        model: model,
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: maxTokens,
+        temperature: 0.7
     });
 
     const options = {
@@ -27,19 +30,29 @@ const callOpenAI = (prompt, res) => {
         apiRes.on('end', () => {
             try {
                 const parsed = JSON.parse(responseData);
+
+                if (parsed.error) {
+                    console.error("[OpenAI API Error returned]:", parsed.error);
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: "OpenAI API returned an error: " + parsed.error.message }));
+                    return;
+                }
+
                 const answer = parsed.choices ? parsed.choices[0].message.content : "OpenAI Error: " + JSON.stringify(parsed);
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ aiOutput: answer }));
             } catch (e) {
-                res.writeHead(500);
-                res.end(JSON.stringify({ error: "Failed to parse OpenAI response: " + e.message }));
+                console.error("[JSON Parse Error]:", e.message, "\nRaw Response from OpenAI:", responseData.substring(0, 500) + "...");
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: "Failed to parse OpenAI response: " + e.message + "\nRaw: " + responseData.substring(0, 200) }));
             }
         });
     });
 
     req.on('error', (e) => {
-        res.writeHead(500);
-        res.end(JSON.stringify({ error: e.message }));
+        console.error("[HTTPS Request Error]:", e);
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: "HTTPS Request failed: " + (e.message || String(e)) }));
     });
 
     req.write(data);
@@ -85,7 +98,61 @@ const server = http.createServer((req, res) => {
             } else if (req.url === '/webhook/segmentation') {
                 prompt = `You are a Data Segmentation AI. Given this customer interaction footprint, categorize them into a specific marketing segment (e.g. VIP, At-Risk) and explain why: ${parsedBody.customer_data}`;
             } else if (req.url === '/webhook/template-design') {
-                prompt = `Suggest an email layout structure (Header, Body format, Call-to-action) for a campaign in the '${parsedBody.industry}' industry with the goal: '${parsedBody.goal}'. Provide a text-based wireframe.`;
+                prompt = `You are an elite Senior UI/UX Designer and Web Developer.
+Create a COMPLETE, FULLY-DESIGNED, and production-ready single-page website/template for the topic/title: "${parsedBody.topic}".
+
+CRITICAL REQUIREMENTS:
+1. OUTPUT FORMAT: Output ONLY raw HTML code starting with <!DOCTYPE html>. ZERO markdown, ZERO backticks (\`\`\`).
+2. CSS: Include comprehensive <style> tags with advanced modern CSS (animations, flexbox/grid, CSS gradients, hover effects, beautiful typography).
+3. JAVASCRIPT: Include <script> tags for basic interactions if relevant.
+4. STRUCTURE: Include Header/Navbar, Hero Section with CTA, Main Content/Features, and Footer. 
+5. The design MUST be stunning, premium, and fully responsive across mobile and desktop. Ensure professional placeholders are used where needed.`;
+                console.log(`[REQUEST] /webhook/template-design -> Sending to OpenAI GPT-4o`);
+                callOpenAI(prompt, res, 'gpt-4o', 4096);
+                return;
+            } else if (req.url === '/webhook/website-builder') {
+                prompt = `You are a World-Class Senior Frontend Developer, Elite UI/UX Designer, and Expert Copywriter.
+The user has provided their Business Name / Idea: "${parsedBody.topic}".
+
+Your task is to generate a COMPLETE, HYPER-REALISTIC, production-ready single-page website for this specific business. 
+
+CRITICAL REQUIREMENTS - READ CAREFULLY:
+
+1. OUTPUT FORMAT: Output ONLY raw HTML code. Start with <!DOCTYPE html> and end with </html>. ZERO markdown, ZERO backticks, ZERO explanations.
+
+2. INDUSTRY-SPECIFIC CONTENT (CRUCIAL):
+   - Become an expert copywriter for the user's specific industry (e.g., if it's a "Dental Clinic", write about "Painless Root Canals", "Invisalign", "Teeth Whitening", use exact terminology perfectly).
+   - Write long, persuasive, hyper-realistic text. NO "Lorem Ipsum". Every heading, paragraph, and button must sound like a real, top-tier business.
+   - Use beautiful UI placeholders or abstract colored gradients mixed with high-quality icons.
+
+3. TAILWIND CSS & DESIGN EXCELLENCE (MANDATORY): 
+   - Include Tailwind CDN: <script src="https://cdn.tailwindcss.com"></script>
+   - Include FontAwesome: <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   - Import a beautiful Google Font (like 'Outfit' or 'Plus Jakarta Sans') via Google Fonts and apply it to the body.
+   - Make it look like an Award-Winning premium website: Use deep shadows (shadow-2xl), subtle borders (border border-white/20 or border border-slate-200), beautiful gradients (e.g., bg-gradient-to-r from-blue-600 to-indigo-700), glassmorphism (backdrop-blur-md bg-white/70 or bg-black/50), and smooth rounded corners (rounded-2xl or rounded-3xl).
+   - Generous whitespace: use py-24, gap-12, and leading-relaxed for a breathable, modern layout.
+
+4. SECTIONS TO BUILD:
+   a) INCREDIBLE HERO SECTION: Massive, catchy headline tailored specifically to the industry, compelling subheadline, 2 CTA buttons (Primary solid, Secondary outlined), and a visually stunning layout. Add a subtle pattern or gradient background.
+   b) EXACT SERVICES/PRODUCTS: 6 specific, highly detailed service cards relevant specifically to the user's prompt. Use correct FontAwesome icons for each. Add hover effects (hover:-translate-y-2 hover:shadow-2xl transition duration-300).
+   c) WHY CHOOSE US / ABOUT: Compelling story, realistic stats (e.g. "10,000+ Happy Clients"), and trust elements (badges or checkmarks).
+   d) TESTIMONIALS: 3 realistic, emotionally engaging reviews from fictional people praising specific aspects of the business.
+   e) PRICING / PLANS (if applicable) or PROCESS: 3 beautiful tiered pricing cards or a step-by-step process. Highlight the middle pricing card.
+   f) CONTACT/BOOKING FORM: Complex, realistic form (Name, Email, Phone, Service Dropdown, Message) with gorgeous active/focus states (focus:ring-2 focus:ring-blue-500).
+   g) FOOTER: Comprehensive, modern dark footer with columns for Links, Services, Legal, and a beautiful Newsletter signup box.
+
+5. ADVANCED JAVASCRIPT:
+   - Add <script> at the bottom.
+   - Build a working sticky navbar that changes background color and adds shadow on scroll.
+   - Mobile menu toggle (hamburger) that opens a sleek sliding or fading menu.
+   - Scroll animations using IntersectionObserver (make sections and cards slide up and fade in as they enter the screen using Tailwind classes like 'opacity-0 translate-y-10' transitioning to 'opacity-100 translate-y-0').
+   - Fake form submission alert (e.g., standard JS alert or custom toast component).
+
+Output the complete, single HTML file now. Deliver an absolute masterpiece.`;
+
+                console.log(`[REQUEST] ${req.url} -> Sending to OpenAI GPT-4o for full website generation`);
+                callOpenAI(prompt, res, 'gpt-4o', 4096);
+                return;
             } else if (req.url === '/webhook/custom') {
                 prompt = `${parsedBody.instruction}\n\nHere is the data: ${parsedBody.input}`;
             } else {

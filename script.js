@@ -100,7 +100,10 @@ document.addEventListener("DOMContentLoaded", () => {
             title: "Full Website Architect",
             url: `${N8N_WEBHOOK_BASE_URL}/website-builder`,
             fields: [
-                { id: "topic", label: "Website Title / Topic Details", type: "text", placeholder: "e.g., A modern portfolio for Alex, a UX Designer" }
+                { id: "topic", label: "Business Name / Website Topic", type: "text", placeholder: "e.g., LuxeCuts - A Premium Barber Shop in New York" },
+                { id: "pages", label: "Pages to Generate (comma separated)", type: "text", placeholder: "e.g., Home, About, Services, Gallery, Contact" },
+                { id: "primaryColor", label: "Primary Brand Color", type: "color", placeholder: "#036cd8" },
+                { id: "logo", label: "Upload Your Logo (optional)", type: "file", placeholder: "" }
             ]
         }
     };
@@ -130,9 +133,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else {
                     input = document.createElement('input');
                     input.type = field.type;
+                    if (field.type === 'color') {
+                        input.value = '#036cd8'; // default brand color
+                    }
+                    if (field.type === 'file') {
+                        input.accept = 'image/*';
+                    }
                 }
                 input.id = `input_${field.id}`;
-                input.placeholder = field.placeholder;
+                if (field.placeholder) input.placeholder = field.placeholder;
 
                 group.appendChild(label);
                 group.appendChild(input);
@@ -156,6 +165,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             modal.style.display = 'flex';
+
+            // Update button label based on agent
+            if (currentAgent === 'website_builder') {
+                triggerAgentBtn.innerText = "✦ Generate Website";
+            } else {
+                triggerAgentBtn.innerText = "Run Agent Workflow";
+            }
         });
     });
 
@@ -165,20 +181,34 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerAgentBtn.addEventListener('click', async () => {
         const config = agentConfigs[currentAgent] || { url: `${N8N_WEBHOOK_BASE_URL}/generic` };
 
-        // Collect data
+        // Collect data from regular & color inputs
         let payload = {};
-        const inputs = formContainer.querySelectorAll('input, textarea');
+        const inputs = formContainer.querySelectorAll('input:not([type="file"]), textarea');
         inputs.forEach(inp => {
             const key = inp.id.replace('input_', '');
             payload[key] = inp.value;
         });
 
         if (currentAgent === 'website_builder') {
-            triggerAgentBtn.innerText = "⚡ Generating Full Website with GPT-4o...";
+            triggerAgentBtn.innerText = "⚡ Crafting Your Website with AI...";
         } else {
             triggerAgentBtn.innerText = "Running AI Logic...";
         }
         triggerAgentBtn.disabled = true;
+
+        // Handle logo file input - convert to Base64 data URL
+        const fileInput = formContainer.querySelector('input[type="file"]');
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+            const file = fileInput.files[0];
+            payload.logoBase64 = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(file);
+            });
+            payload.logoFileName = file.name;
+        } else {
+            payload.logoBase64 = null;
+        }
 
         try {
             console.log("Sending to Custom Backend:", config.url, payload);
@@ -221,37 +251,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     // Remove old iframe if exists
                     const oldIframe = document.getElementById('websiteIframePreview');
-                    if (oldIframe) oldIframe.remove();
+                    if (oldIframe) oldIframe.parentElement.remove();
 
-                    // Create iframe live preview
+                    // ── Build Preview Wrapper ──
                     const iframeWrapper = document.createElement('div');
-                    iframeWrapper.style.marginTop = '10px';
-                    iframeWrapper.style.borderRadius = '10px';
-                    iframeWrapper.style.overflow = 'hidden';
-                    iframeWrapper.style.border = '2px solid #036cd8';
-                    iframeWrapper.style.boxShadow = '0 8px 30px rgba(3,108,216,0.2)';
+                    iframeWrapper.style.cssText = 'margin-top:12px;border-radius:12px;overflow:hidden;border:2px solid #036cd8;box-shadow:0 8px 40px rgba(3,108,216,0.25);background:#0f172a;';
 
-                    const iframeLabel = document.createElement('div');
-                    iframeLabel.style.cssText = 'background:#1a1a2e;color:#fff;padding:8px 15px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;';
-                    iframeLabel.innerHTML = '<span style="color:#e2b714">●</span> Live Mini Preview — Click "Live Preview" to open full screen';
+                    // Top bar
+                    const bar = document.createElement('div');
+                    bar.style.cssText = 'background:#1e293b;color:#94a3b8;padding:10px 16px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;';
+                    bar.innerHTML = `
+                      <span style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
+                        <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>
+                        <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                        <span style="margin-left:8px;color:#64748b;">localhost — Website Preview</span>
+                      </span>
+                      <span style="color:#38bdf8;font-size:11px;">⚡ AI Generated</span>`;
+
+                    // Scrollable iframe container with zoom-out
+                    const iframeContainer = document.createElement('div');
+                    iframeContainer.style.cssText = 'width:100%;height:560px;overflow:hidden;position:relative;background:#fff;';
 
                     const iframe = document.createElement('iframe');
                     iframe.id = 'websiteIframePreview';
-                    iframe.style.width = '100%';
-                    iframe.style.height = '280px';
-                    iframe.style.border = 'none';
-                    iframe.style.display = 'block';
-                    iframe.style.transform = 'scale(1)';
+                    // Scale down to show full site layout in the preview
+                    iframe.style.cssText = `
+                        width: 166.67%;
+                        height: 166.67%;
+                        border: none;
+                        display: block;
+                        transform: scale(0.6);
+                        transform-origin: top left;
+                        pointer-events: none;`;
 
-                    iframeWrapper.appendChild(iframeLabel);
-                    iframeWrapper.appendChild(iframe);
+                    iframeContainer.appendChild(iframe);
+                    iframeWrapper.appendChild(bar);
+                    iframeWrapper.appendChild(iframeContainer);
                     responseText.parentNode.insertBefore(iframeWrapper, responseText);
 
-                    // Write the full HTML into iframe
-                    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                    iframeDoc.open();
-                    iframeDoc.write(cleanHtml);
-                    iframeDoc.close();
+                    // Write the full HTML into iframe using srcdoc for better CDN support
+                    iframe.srcdoc = cleanHtml;
 
                 } else {
                     responseText.innerText = output;
@@ -281,7 +321,11 @@ document.addEventListener("DOMContentLoaded", () => {
             responseText.innerText = `Error: Cannot reach local backend. Is 'node server.js' running?\nDetails: ${error.message}`;
             responseContainer.style.display = 'block';
         } finally {
-            triggerAgentBtn.innerText = "Run Agent Workflow";
+            if (currentAgent === 'website_builder') {
+                triggerAgentBtn.innerText = "✦ Generate Website";
+            } else {
+                triggerAgentBtn.innerText = "Run Agent Workflow";
+            }
             triggerAgentBtn.disabled = false;
         }
     });
@@ -289,7 +333,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // PDF Download Logic
     downloadPdfBtn.addEventListener('click', async () => {
         let output = "";
-        
+
         if (currentAgent === 'template_design') {
             output = document.getElementById('htmlPreview').innerHTML;
         } else if (currentAgent === 'website_builder') {
@@ -307,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         pdfContentArea.innerHTML = output;
-        
+
         // Brief delay to ensure any layout calculations or styles are ready
         triggerAgentBtn.disabled = true;
         const originalText = downloadPdfBtn.innerHTML;
@@ -315,9 +359,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const opt = {
             margin: 10,
-            filename: `BirdAI_${currentAgent}_Project.pdf`,
+            filename: `Wheedle_${currentAgent}_Project.pdf`,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { 
+            html2canvas: {
                 scale: 2,
                 useCORS: true,
                 logging: false,

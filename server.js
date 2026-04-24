@@ -5,12 +5,18 @@ const https = require('https');
 const PORT = 3000;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-const callOpenAI = (prompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500) => {
+const callOpenAI = (userPrompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500, transform = null, systemPrompt = null) => {
+    const messages = [];
+    if (systemPrompt) {
+        messages.push({ role: 'system', content: systemPrompt });
+    }
+    messages.push({ role: 'user', content: userPrompt });
+
     const data = JSON.stringify({
         model: model,
-        messages: [{ role: 'user', content: prompt }],
+        messages: messages,
         max_tokens: maxTokens,
-        temperature: 0.7
+        temperature: systemPrompt ? 0.3 : 0.7
     });
 
     const options = {
@@ -21,7 +27,8 @@ const callOpenAI = (prompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500) => {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${OPENAI_API_KEY}`,
             'Content-Length': Buffer.byteLength(data)
-        }
+        },
+        timeout: 300000 // 5 minutes
     };
 
     const req = https.request(options, (apiRes) => {
@@ -38,7 +45,12 @@ const callOpenAI = (prompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500) => {
                     return;
                 }
 
-                const answer = parsed.choices ? parsed.choices[0].message.content : "OpenAI Error: " + JSON.stringify(parsed);
+                let answer = parsed.choices ? parsed.choices[0].message.content : "OpenAI Error: " + JSON.stringify(parsed);
+                
+                if (transform && typeof transform === 'function') {
+                    answer = transform(answer);
+                }
+
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ aiOutput: answer }));
             } catch (e) {
@@ -49,10 +61,19 @@ const callOpenAI = (prompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500) => {
         });
     });
 
+    req.on('timeout', () => {
+        console.error("[TIMEOUT]: OpenAI request timed out after 5 minutes.");
+        req.destroy();
+        res.writeHead(504, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: "Request timed out. Please try a simpler prompt or fewer pages." }));
+    });
+
     req.on('error', (e) => {
         console.error("[HTTPS Request Error]:", e);
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: "HTTPS Request failed: " + (e.message || String(e)) }));
+        if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: "HTTPS Request failed: " + (e.message || String(e)) }));
+        }
     });
 
     req.write(data);
@@ -79,7 +100,7 @@ const server = http.createServer((req, res) => {
             try { parsedBody = JSON.parse(body); } catch (e) { }
 
             let prompt = "";
-
+            console.log(req.url)
             // Mapping all 10 agents to their core instruction sets
             if (req.url === '/webhook/review-gen') {
                 prompt = `Draft a professional review request email for customer ${parsedBody.customer_name} who recently purchased ${parsedBody.product}. Keep it brief!`;
@@ -111,47 +132,66 @@ CRITICAL REQUIREMENTS:
                 callOpenAI(prompt, res, 'gpt-4o', 4096);
                 return;
             } else if (req.url === '/webhook/website-builder') {
-                prompt = `You are a World-Class Senior Frontend Developer, Elite UI/UX Designer, and Expert Copywriter.
-The user has provided their Business Name / Idea: "${parsedBody.topic}".
+                const pages = parsedBody.pages
+                    ? parsedBody.pages.split(',').map(p => p.trim()).filter(Boolean)
+                    : ['Home', 'About', 'Services', 'Contact'];
+                const pagesStr = pages.join(', ');
+                const primaryColor = parsedBody.primaryColor || '#036cd8';
+                const hasLogo = !!parsedBody.logoBase64;
+                
+                // We use a placeholder in the prompt to avoid sending giant Base64 strings to OpenAI
+                const promptLogoTag = "[COMPANY_LOGO_IMAGE_TAG]";
+                const realLogoTag = hasLogo
+                    ? `<img src="${parsedBody.logoBase64}" alt="Logo" style="height:48px; object-fit:contain;" />`
+                    : `<span class="brand-name" style="font-size:1.5rem;font-weight:800;color:${primaryColor};">${parsedBody.topic || 'Brand'}</span>`;
 
-Your task is to generate a COMPLETE, HYPER-REALISTIC, production-ready single-page website for this specific business. 
+                const systemPrompt = `You are the World's #1 Senior Frontend Architect and Premium UI/UX Designer. You write complete, production-grade Single Page Applications (SPAs) in one HTML file.
 
-CRITICAL REQUIREMENTS - READ CAREFULLY:
+YOUR ABSOLUTE RULES:
+1. OUTPUT: Only raw HTML. Start with <!DOCTYPE html> and end with </html>. ZERO markdown, ZERO code fences.
+2. NEVER TRUNCATE. Write 100% of every page. If the output is long, continue until complete.
+3. ALL PAGES: Build every single page from the required list. No placeholders, no "coming soon".
+4. REAL CONTENT: Write expert, industry-specific long-form copy. Never use Lorem Ipsum.
+5. DESIGN: Use Tailwind CSS CDN + FontAwesome CDN + Google Fonts (Plus Jakarta Sans). Configure primary color via tailwind.config.
+6. SPA LOGIC: showPage(slug) function. Each <section> has id="section-{slug}" and class="page-section". Nav links call showPage('{slug}'). First page visible by default.
+7. FOOTER: Always include a 4-column footer: (1) Logo+socials, (2) Quick links for all pages, (3) Contact info, (4) Newsletter signup.`;
 
-1. OUTPUT FORMAT: Output ONLY raw HTML code. Start with <!DOCTYPE html> and end with </html>. ZERO markdown, ZERO backticks, ZERO explanations.
+                const userPrompt = `Build a complete multi-page premium website SPA.
 
-2. INDUSTRY-SPECIFIC CONTENT (CRUCIAL):
-   - Become an expert copywriter for the user's specific industry (e.g., if it's a "Dental Clinic", write about "Painless Root Canals", "Invisalign", "Teeth Whitening", use exact terminology perfectly).
-   - Write long, persuasive, hyper-realistic text. NO "Lorem Ipsum". Every heading, paragraph, and button must sound like a real, top-tier business.
-   - Use beautiful UI placeholders or abstract colored gradients mixed with high-quality icons.
+Business: "${parsedBody.topic}"
+Brand Primary Color: "${primaryColor}"
+Pages (ALL must be fully built): ${pagesStr}
 
-3. TAILWIND CSS & DESIGN EXCELLENCE (MANDATORY): 
-   - Include Tailwind CDN: <script src="https://cdn.tailwindcss.com"></script>
-   - Include FontAwesome: <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-   - Import a beautiful Google Font (like 'Outfit' or 'Plus Jakarta Sans') via Google Fonts and apply it to the body.
-   - Make it look like an Award-Winning premium website: Use deep shadows (shadow-2xl), subtle borders (border border-white/20 or border border-slate-200), beautiful gradients (e.g., bg-gradient-to-r from-blue-600 to-indigo-700), glassmorphism (backdrop-blur-md bg-white/70 or bg-black/50), and smooth rounded corners (rounded-2xl or rounded-3xl).
-   - Generous whitespace: use py-24, gap-12, and leading-relaxed for a breathable, modern layout.
+For EACH page, create <section id="section-SLUG" class="page-section"> with 3-5 rich sub-sections:
+- HOME: Hero (headline + 2 CTAs) → Stats row (4 numbers) → Why Choose Us (3 cards) → Our Process (3 steps) → FAQ (4 Qs) → CTA banner
+- ABOUT: Story section → Mission & Vision → Team grid (6 people with names/titles) → Milestones timeline
+- SERVICES: Page title → 8 service cards (icon + title + 3-line description + button) → Comparison table → CTA
+- CONTACT: Split layout (form left, contact info+map right) → FAQ → Social links
+- ANY OTHER PAGE: 4 unique, content-rich sections relevant to the page title
 
-4. SECTIONS TO BUILD:
-   a) INCREDIBLE HERO SECTION: Massive, catchy headline tailored specifically to the industry, compelling subheadline, 2 CTA buttons (Primary solid, Secondary outlined), and a visually stunning layout. Add a subtle pattern or gradient background.
-   b) EXACT SERVICES/PRODUCTS: 6 specific, highly detailed service cards relevant specifically to the user's prompt. Use correct FontAwesome icons for each. Add hover effects (hover:-translate-y-2 hover:shadow-2xl transition duration-300).
-   c) WHY CHOOSE US / ABOUT: Compelling story, realistic stats (e.g. "10,000+ Happy Clients"), and trust elements (badges or checkmarks).
-   d) TESTIMONIALS: 3 realistic, emotionally engaging reviews from fictional people praising specific aspects of the business.
-   e) PRICING / PLANS (if applicable) or PROCESS: 3 beautiful tiered pricing cards or a step-by-step process. Highlight the middle pricing card.
-   f) CONTACT/BOOKING FORM: Complex, realistic form (Name, Email, Phone, Service Dropdown, Message) with gorgeous active/focus states (focus:ring-2 focus:ring-blue-500).
-   g) FOOTER: Comprehensive, modern dark footer with columns for Links, Services, Legal, and a beautiful Newsletter signup box.
+Design requirements:
+- tailwind.config primary: "${primaryColor}"
+- Glassmorphism cards (bg-white/80 backdrop-blur-md)
+- Hover animations (hover:-translate-y-2 transition-all duration-300)
+- Sticky navbar with blur on scroll
+- Hamburger menu for mobile
+- Scroll-to-top button
+- Logo placeholder in NAV and FOOTER: [COMPANY_LOGO_IMAGE_TAG]
+- Footer: 4 columns, dark background, brand accent color
 
-5. ADVANCED JAVASCRIPT:
-   - Add <script> at the bottom.
-   - Build a working sticky navbar that changes background color and adds shadow on scroll.
-   - Mobile menu toggle (hamburger) that opens a sleek sliding or fading menu.
-   - Scroll animations using IntersectionObserver (make sections and cards slide up and fade in as they enter the screen using Tailwind classes like 'opacity-0 translate-y-10' transitioning to 'opacity-100 translate-y-0').
-   - Fake form submission alert (e.g., standard JS alert or custom toast component).
+Generate the COMPLETE HTML now. Do not stop until </html>.`;
 
-Output the complete, single HTML file now. Deliver an absolute masterpiece.`;
+                console.log(`[REQUEST] ${req.url} -> Sending to OpenAI GPT-4o (system+user split, 16k tokens)`);
+                
+                const transform = (answer) => {
+                    // Strip any accidental markdown fences
+                    let html = answer.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+                    // Inject real logo
+                    html = html.replace(/\[COMPANY_LOGO_IMAGE_TAG\]/g, () => realLogoTag);
+                    return html;
+                };
 
-                console.log(`[REQUEST] ${req.url} -> Sending to OpenAI GPT-4o for full website generation`);
-                callOpenAI(prompt, res, 'gpt-4o', 4096);
+                callOpenAI(userPrompt, res, 'gpt-4o', 16384, transform, systemPrompt);
                 return;
             } else if (req.url === '/webhook/custom') {
                 prompt = `${parsedBody.instruction}\n\nHere is the data: ${parsedBody.input}`;

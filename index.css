@@ -244,6 +244,18 @@ body {
 .form-group textarea:focus {
     outline: none;
     border-color: #036cd8;
+    box-shadow: 0 0 0 3px rgba(3, 108, 216, 0.1);
+}
+
+.form-group input[type="color"] {
+    height: 45px;
+    padding: 5px;
+    cursor: pointer;
+}
+
+.form-group input[type="file"] {
+    padding: 8px;
+    background: #f8fafc;
 }
 
 #triggerAgentBtn {

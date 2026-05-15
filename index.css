@@ -240,6 +240,16 @@ body {
     transition: border-color 0.2s;
 }
 
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+}
+
 .form-group input:focus,
 .form-group textarea:focus {
     outline: none;

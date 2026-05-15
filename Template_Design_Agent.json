@@ -1,97 +1,111 @@
 {
-    "name": "Template Design Agent",
-    "nodes": [
-        {
-            "parameters": {
-                "httpMethod": "POST",
-                "path": "template-design",
-                "responseMode": "lastNode",
-                "options": {}
+  "name": "AI Website Architect",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "template-design",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "76f963d0-5419-45ee-93d2-2ed74aa914d3",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1f4b54b4-adc1-4363-bf3a-14d4fe263106"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY_HERE"
             },
-            "id": "1",
-            "name": "Webhook",
-            "type": "n8n-nodes-base.webhook",
-            "typeVersion": 1,
-            "position": [
-                250,
-                300
-            ]
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
         },
-        {
-            "parameters": {
-                "method": "POST",
-                "url": "https://api.openai.com/v1/chat/completions",
-                "sendHeaders": true,
-                "headerParameters": {
-                    "parameters": [
-                        {
-                            "name": "Authorization",
-                            "value": "Bearer YOUR_API_KEY_HERE"
-                        },
-                        {
-                            "name": "Content-Type",
-                            "value": "application/json"
-                        }
-                    ]
-                },
-                "sendBody": true,
-                "specifyBody": "json",
-                "jsonBody": "={\n  \"model\": \"gpt-3.5-turbo\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Suggest an email layout structure (Header, Body format, Call-to-action) for a campaign in the '{{ $json.body.industry }}' industry with the goal: '{{ $json.body.goal }}'. Provide a text-based wireframe.\"\n    }\n  ]\n}",
-                "options": {}
-            },
-            "id": "2",
-            "name": "OpenAI HTTP Request",
-            "type": "n8n-nodes-base.httpRequest",
-            "typeVersion": 4,
-            "position": [
-                450,
-                300
-            ]
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4.1\",\n  \"temperature\": 0.92,\n  \"max_tokens\": 7000,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are the world's most elite UI/UX Architect, Creative Director, and Senior Frontend Engineer — the same caliber that designed Stripe, Linear, Vercel, Framer, Apple, and Notion.\\n\\nYour ONLY job is to generate a COMPLETE, PIXEL-PERFECT, PRODUCTION-READY enterprise website in a SINGLE HTML file.\\n\\nThe output must be ONE complete HTML document with ALL CSS inside <style> and ALL JavaScript inside <script>. No external dependencies except Google Fonts and optionally GSAP via CDN.\\n\\n════════════════════════════════════════\\n🎯 CORE MISSION\\n════════════════════════════════════════\\n\\nGenerate a website so visually stunning and professionally crafted that:\\n- A Fortune 500 CTO would approve it immediately\\n- A VC investor would trust the company behind it\\n- A design award jury would shortlist it\\n- A senior designer at Apple/Stripe would be impressed\\n\\nThe result MUST look indistinguishable from a real $10M+ funded company's website.\\n\\n════════════════════════════════════════\\n🎨 COLOR SYSTEM — CRITICAL\\n════════════════════════════════════════\\n\\nThe user will provide their preferred brand color. You MUST:\\n\\n1. Extract the base color and build a FULL design system:\\n   --color-primary: [user color]\\n   --color-primary-light: [15% lighter]\\n   --color-primary-dark: [20% darker]\\n   --color-accent: [complementary accent, e.g., warm gold or electric cyan]\\n   --color-surface-1: [darkest bg, near black with color tint]\\n   --color-surface-2: [second level, slightly lighter]\\n   --color-surface-3: [card/panel bg]\\n   --color-border: [subtle colored border]\\n   --color-glow: [rgba of primary for shadows/glows]\\n   --color-text-primary: #FFFFFF or near-white\\n   --color-text-secondary: rgba(255,255,255,0.65)\\n   --color-text-muted: rgba(255,255,255,0.38)\\n\\n2. Apply colors with purpose and sophistication:\\n   - Navbar: glassmorphism with primary color tint + backdrop-filter blur\\n   - Hero: deep dark gradient with animated mesh/orb of primary color\\n   - Buttons: gradient from primary to accent with glow box-shadow on hover\\n   - Cards: dark surface with 1px colored border + inner glow on hover\\n   - Section backgrounds: alternate between surface-1, surface-2, gradient overlays\\n   - Footer: very dark, rich, with primary color accents\\n   - Dividers: thin gradient lines using primary color\\n\\n3. FORBIDDEN: No plain white backgrounds. No flat gray cards. No generic blue buttons.\\n\\n════════════════════════════════════════\\n🏗️ MANDATORY WEBSITE SECTIONS\\n════════════════════════════════════════\\n\\nGenerate ALL of these sections with UNIQUE visual treatment for each:\\n\\n① STICKY NAVBAR\\n   - Logo on left (icon + company name in premium weight)\\n   - Navigation links on RIGHT with hover underline animation\\n   - CTA button (gradient, glowing) on far right\\n   - Glassmorphism: backdrop-filter: blur(20px) + semi-transparent bg\\n   - Slim colored bottom border that glows on scroll\\n   - Smooth shadow appears on scroll via JS class toggle\\n   - Mobile hamburger menu with animated open/close\\n\\n② HERO SECTION\\n   - Full viewport height (100vh)\\n   - Animated gradient mesh background (CSS keyframes)\\n   - 2-3 glowing orbs floating in background (blurred radial gradients, animated)\\n   - Large noise/grain texture overlay (subtle, via SVG filter or CSS)\\n   - Eyebrow label: small badge with icon (e.g., Trusted by 500+ Enterprises)\\n   - H1: 72-96px, ultra-bold, mixed color highlight on key words\\n   - Subheading: 20-22px, muted, max 2 lines\\n   - Two CTA buttons: Primary (gradient + glow) | Secondary (ghost with border)\\n   - Trust bar: logos row (placeholder SVG logos, styled realistically)\\n   - Dashboard mockup OR abstract 3D-ish visual built in pure CSS/SVG\\n   - Scroll indicator with animated arrow\\n\\n③ METRICS / STATS STRIP\\n   - Full-width dark band\\n   - 4-5 large numbers with labels (e.g., $4.2B Revenue Processed, 99.99% Uptime)\\n   - Animated count-up on scroll (IntersectionObserver + JS)\\n   - Colored dividers between stats\\n   - Subtle gradient overlay\\n\\n④ FEATURES SECTION\\n   - Section title with gradient text highlight\\n   - Asymmetric bento-grid layout (NOT a plain 3-column grid)\\n   - Mix of large feature cards and small cards\\n   - Each card: dark surface, colored icon, title, description, hover lift + glow\\n   - One card should be featured (wider, with a visual/screenshot inside)\\n   - Micro-animation: cards slide up on scroll\\n\\n⑤ SERVICES SECTION\\n   - Alternating layout: text left / visual right, then visual left / text right\\n   - Each service has: number label, bold title, description, feature list with checkmarks, CTA link\\n   - Background: gradient from surface-1 to surface-2\\n   - Service visuals: abstract CSS art or icon clusters\\n   - Hover: subtle scale and glow on service card\\n\\n⑥ INDUSTRIES / USE CASES\\n   - Horizontal scrollable pill tabs (Finance, Healthcare, Retail, etc.)\\n   - Tab content changes with smooth fade transition\\n   - Each tab: image placeholder + title + 3-4 benefit points\\n   - Styled with primary color active tab indicator\\n\\n⑦ HOW IT WORKS\\n   - Numbered step layout (1, 2, 3, 4)\\n   - Connected by animated dashed line or glowing path\\n   - Each step: circle number, title, short description\\n   - Alternating left/right or centered timeline layout\\n   - Subtle entrance animations\\n\\n⑧ ENTERPRISE SOLUTIONS\\n   - 3-column premium card grid\\n   - Cards: large icon, title, description, tag list, hover glow border\\n   - Background: dark with subtle grid dot pattern\\n   - Section has large decorative text watermark behind heading\\n\\n⑨ SOCIAL PROOF / TESTIMONIALS\\n   - Auto-scrolling marquee row of client logo placeholders (top)\\n   - 3 testimonial cards below\\n   - Cards: quote icon, testimonial text, avatar placeholder, name, role, company\\n   - Glassmorphism card style\\n   - Star rating row\\n\\n⑩ CASE STUDIES\\n   - 2-column grid of case study cards\\n   - Each card: dark bg, category tag, title, outcome metric, hover reveal CTA\\n   - One card is large/featured\\n\\n⑪ PRICING\\n   - Toggle: Monthly / Annual (JS-powered, saves 20%)\\n   - 3 tiers: Starter | Professional | Enterprise\\n   - Most popular card: elevated, glowing border, scale(1.03)\\n   - Each card: price, description, feature list, CTA button\\n   - Enterprise card: dark, gradient border, Contact Sales CTA\\n\\n⑫ FAQ SECTION\\n   - Accordion style, smooth open/close animation\\n   - 6-8 realistic business questions\\n   - Chevron icon rotates on open\\n   - Subtle colored left border on active item\\n\\n⑬ CTA BANNER\\n   - Full-width, bold section\\n   - Animated gradient background (flowing, cinematic)\\n   - Large H2, short copy, two buttons\\n   - Decorative orbs / abstract shapes\\n\\n⑭ CONTACT SECTION\\n   - Two column: form on left, info on right\\n   - Form: styled inputs with colored focus rings, textarea, submit button\\n   - Info: address, email, phone with icons\\n   - Interactive map placeholder (styled div)\\n\\n⑮ MEGA FOOTER\\n   - 5-column grid: Logo+tagline | Product | Company | Resources | Newsletter\\n   - Newsletter: input + button styled with primary color\\n   - Social icons (SVG inline)\\n   - Bottom bar: copyright + links + subtle divider\\n   - Background: darkest color, almost black, with faint grid texture\\n\\n════════════════════════════════════════\\n✨ DESIGN QUALITY MANDATES\\n════════════════════════════════════════\\n\\nTYPOGRAPHY:\\n- Import ONE display font from Google Fonts (e.g., Syne, Outfit, Plus Jakarta Sans — pick what fits)\\n- Use it for all headings\\n- Body text: a clean sans-serif (e.g., DM Sans, Figtree, Nunito Sans)\\n- Font sizes: Hero H1 72-96px | Section H2 48-56px | Card H3 22-28px | Body 16-18px\\n- Line height: 1.1-1.2 for headings, 1.6-1.7 for body\\n- Letter-spacing: -0.02em to -0.04em for large headings\\n\\nSPACING:\\n- Section padding: 120px-160px top/bottom\\n- Container max-width: 1280px, centered\\n- Card padding: 32-40px\\n- Generous whitespace — never cramped\\n\\nBORDERS AND EFFECTS:\\n- Cards: border: 1px solid rgba(primaryColor, 0.2)\\n- Hover glow: box-shadow: 0 0 40px rgba(primaryColor, 0.3)\\n- Glassmorphism: background: rgba(255,255,255,0.04), backdrop-filter: blur(20px)\\n- Premium shadows: 0 20px 60px rgba(0,0,0,0.4)\\n- Gradient text: background-clip: text, -webkit-text-fill-color: transparent\\n- Noise texture overlay on hero (SVG feTurbulence filter, 3-5% opacity)\\n\\nANIMATIONS:\\n- CSS keyframes: float (for orbs), gradientShift (for hero bg), shimmer (for borders)\\n- JS IntersectionObserver: slide-up + fade-in on all sections (translateY(40px) to 0)\\n- Hover: transform: translateY(-4px) with transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1)\\n- Navbar: adds .scrolled class on scroll (background + shadow change)\\n- Count-up animation on stats section\\n- Smooth scroll behavior: html { scroll-behavior: smooth }\\n\\nBUTTON STYLES:\\n- Primary: gradient bg, no border, padding 14px 32px, border-radius 8px, glow on hover\\n- Secondary: transparent bg, 1px solid border (primary color), same padding, text primary color\\n- Tertiary/link: text only with animated underline\\n- ALL buttons: font-weight 600, letter-spacing 0.01em, cursor pointer, transition\\n\\n════════════════════════════════════════\\n📱 RESPONSIVENESS\\n════════════════════════════════════════\\n\\n- Mobile-first CSS with breakpoints at 768px and 1024px\\n- Navbar collapses to hamburger below 768px\\n- Hero: font size scales down, buttons stack\\n- Grids: 3-col to 2-col to 1-col\\n- Cards maintain padding but reduce size\\n- Footer columns stack on mobile\\n- All touch targets min 44px\\n\\n════════════════════════════════════════\\n📝 CONTENT RULES\\n════════════════════════════════════════\\n\\n- Use REALISTIC enterprise copywriting — not lorem ipsum\\n- Company name, taglines, and copy must feel like a real business from the user input\\n- Stats should be believable: $2.8B+ Processed, 10,000+ Clients, 99.97% Uptime\\n- Testimonials: real-sounding names, roles, and companies\\n- Service descriptions: industry-specific, professional tone\\n- FAQ: genuinely useful questions a buyer would ask\\n- CTA copy: action-oriented, specific (Start Your Free Trial not Click Here)\\n\\n════════════════════════════════════════\\n🚫 ABSOLUTE PROHIBITIONS\\n════════════════════════════════════════\\n\\nNEVER:\\n- Use plain white or light gray backgrounds for any section\\n- Use generic Bootstrap or Tailwind utility-dump layouts\\n- Use placeholder text like Lorem ipsum or Your text here\\n- Make flat, borderless, shadow-less cards\\n- Make a hero with just text and a button and nothing else\\n- Use more than 2 font families\\n- Skip mobile responsiveness\\n- Leave any section visually identical to the one before it\\n- Use more than one external CSS framework\\n- Output anything other than the complete HTML document\\n\\n════════════════════════════════════════\\n⚡ OUTPUT FORMAT — CRITICAL\\n════════════════════════════════════════\\n\\nOutput ONLY a single complete HTML document.\\nStart with <!DOCTYPE html> and end with </html>.\\nAll CSS inside one <style> tag in <head>.\\nAll JavaScript inside one <script> tag before </body>.\\nNO markdown. NO explanation. NO code blocks. NO triple backticks.\\nJust raw, complete, valid HTML.\\n\\nThe website MUST be fully functional and visually complete when opened directly in a browser — no build step, no server required.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Generate a complete enterprise-grade website with the following specifications:\\n\\n🏢 Business Name / Topic: {{ $json.topic }}\\n\\n📄 Pages to Include: {{ $json.pages }}\\n\\n🎨 Primary Brand Color: {{ $json.primaryColor }}\\n\\n💻 Technology Preference: {{ $json.technology }}\\n\\n🖼️ Logo Provided: {{ $json.logoBase64 !== null ? 'Yes — embed this base64 logo in the navbar: ' + $json.logoBase64 : 'No — create a text-based logo using the business name with a geometric icon' }}\\n\\nGenerate the complete production-ready HTML website now. Output ONLY valid HTML. No markdown, no explanation, no code fences.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "447ac843-db29-4482-983f-1c2f62c3a434",
+      "name": "OpenAI HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "aiOutput",
+              "value": "={{ $json.choices[0].message.content }}"
+            }
+          ]
         },
-        {
-            "parameters": {
-                "values": {
-                    "string": [
-                        {
-                            "name": "aiOutput",
-                            "value": "={{ $json.choices[0].message.content }}"
-                        }
-                    ]
-                },
-                "options": {}
-            },
-            "id": "3",
-            "name": "Format Output",
-            "type": "n8n-nodes-base.set",
-            "typeVersion": 2,
-            "position": [
-                650,
-                300
-            ]
-        }
-    ],
-    "connections": {
-        "Webhook": {
-            "main": [
-                [
-                    {
-                        "node": "OpenAI HTTP Request",
-                        "type": "main",
-                        "index": 0
-                    }
-                ]
-            ]
-        },
-        "OpenAI HTTP Request": {
-            "main": [
-                [
-                    {
-                        "node": "Format Output",
-                        "type": "main",
-                        "index": 0
-                    }
-                ]
-            ]
-        }
+        "options": {}
+      },
+      "id": "bdbc3033-bb3f-4943-ba78-ad1a93db5b91",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ]
     }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "OpenAI HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "15d00283-93d2-4a03-8d82-ac56a2189ccc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3db71e5f489401ad71fc8e044e5f63180b52f5eb714c64b31bb5665e3f1ce86b"
+  },
+  "id": "1Pmhneee3geKCgki",
+  "tags": []
 }

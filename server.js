@@ -4,6 +4,10 @@ const https = require('https');
 
 const PORT = 3000;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+if (!OPENAI_API_KEY) {
+    console.error("Missing OPENAI_API_KEY in environment variables.");
+    process.exit(1);
+}
 
 const callOpenAI = (userPrompt, res, model = 'gpt-3.5-turbo', maxTokens = 1500, transform = null, systemPrompt = null) => {
     const messages = [];

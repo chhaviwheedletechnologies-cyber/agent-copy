@@ -62,8 +62,42 @@ document.addEventListener("DOMContentLoaded", () => {
             title: "Listings Optimization Agent",
             url: `${N8N_WEBHOOK_BASE_URL}/listings-opt`,
             fields: [
-                { id: "business_name", label: "Business Name", type: "text", placeholder: "e.g., Joe's Coffee" },
-                { id: "keywords", label: "Target Keywords (SEO)", type: "textarea", placeholder: "e.g., best coffee, organic espresso, downtown cafe" }
+                {
+                    id: "business_name",
+                    label: "Business Name",
+                    type: "text",
+                    placeholder: "e.g., Starbucks"
+                },
+                {
+                    id: "business_type",
+                    label: "Business Type",
+                    type: "text",
+                    placeholder: "e.g., Coffee Shop"
+                },
+                {
+                    id: "keywords",
+                    label: "Target Keywords (SEO)",
+                    type: "textarea",
+                    placeholder: "e.g., best coffee, latte, cappuccino"
+                },
+                {
+                    id: "location",
+                    label: "Business Location",
+                    type: "text",
+                    placeholder: "e.g., Delhi"
+                },
+                {
+                    id: "target_audience",
+                    label: "Target Audience",
+                    type: "text",
+                    placeholder: "e.g., Coffee lovers and professionals"
+                },
+                {
+                    id: "additional_info",
+                    label: "Additional Information",
+                    type: "textarea",
+                    placeholder: "e.g., Luxury premium coffee experience"
+                }
             ]
         },
         "lead_generation": {
@@ -103,6 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 { id: "topic", label: "Business Name / Website Topic", type: "text", placeholder: "e.g., LuxeCuts - A Premium Barber Shop in New York" },
                 { id: "pages", label: "Pages to Generate (comma separated)", type: "text", placeholder: "e.g., Home, About, Services, Gallery, Contact" },
                 { id: "primaryColor", label: "Primary Brand Color", type: "color", placeholder: "#036cd8" },
+                { id: "technology", label: "Choose a Technology", type: "select", options: ["PHP", "React", "WordPress"] },
                 { id: "logo", label: "Upload Your Logo (optional)", type: "file", placeholder: "" }
             ]
         }
@@ -130,6 +165,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (field.type === 'textarea') {
                     input = document.createElement('textarea');
                     input.rows = 3;
+                } else if (field.type === 'select') {
+                    input = document.createElement('select');
+                    field.options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt.toLowerCase();
+                        option.innerText = opt;
+                        input.appendChild(option);
+                    });
                 } else {
                     input = document.createElement('input');
                     input.type = field.type;
@@ -181,9 +224,9 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerAgentBtn.addEventListener('click', async () => {
         const config = agentConfigs[currentAgent] || { url: `${N8N_WEBHOOK_BASE_URL}/generic` };
 
-        // Collect data from regular & color inputs
+        // Collect data from regular, color, & select inputs
         let payload = {};
-        const inputs = formContainer.querySelectorAll('input:not([type="file"]), textarea');
+        const inputs = formContainer.querySelectorAll('input:not([type="file"]), textarea, select');
         inputs.forEach(inp => {
             const key = inp.id.replace('input_', '');
             payload[key] = inp.value;
@@ -294,8 +337,94 @@ document.addEventListener("DOMContentLoaded", () => {
                     iframe.srcdoc = cleanHtml;
 
                 } else {
-                    responseText.innerText = output;
+                    const parsed = typeof output === "string"
+                        ? JSON.parse(output)
+                        : output;
+
+                    responseText.innerText = `
+━━━━━━━━━━━━━━━━━━
+SEO HEADLINE
+━━━━━━━━━━━━━━━━━━
+
+${parsed.SEO_Headline}
+
+━━━━━━━━━━━━━━━━━━
+BUSINESS DESCRIPTION
+━━━━━━━━━━━━━━━━━━
+
+${parsed.SEO_Business_Description}
+
+━━━━━━━━━━━━━━━━━━
+SHORT DESCRIPTION
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Short_Description}
+
+━━━━━━━━━━━━━━━━━━
+SERVICES
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Services_List.join('\n')}
+
+━━━━━━━━━━━━━━━━━━
+CTA
+━━━━━━━━━━━━━━━━━━
+
+${parsed.CTA_Line}
+
+━━━━━━━━━━━━━━━━━━
+META TITLE
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Meta_Title}
+
+━━━━━━━━━━━━━━━━━━
+META DESCRIPTION
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Meta_Description}
+
+━━━━━━━━━━━━━━━━━━
+TOP SEO KEYWORDS
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Top_SEO_Keywords.join('\n')}
+
+━━━━━━━━━━━━━━━━━━
+HASHTAGS
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Hashtags.join(' ')}
+
+━━━━━━━━━━━━━━━━━━
+SOCIAL MEDIA CAPTION
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Social_Media_Caption}
+
+━━━━━━━━━━━━━━━━━━
+GOOGLE BUSINESS PROFILE
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Google_Business_Profile_Content}
+
+━━━━━━━━━━━━━━━━━━
+LOCAL SEO CONTENT
+━━━━━━━━━━━━━━━━━━
+
+${parsed.Local_SEO_Content}
+`;
+
                     responseText.style.display = 'block';
+                    responseText.style.whiteSpace = 'pre-wrap';
+                    responseText.style.lineHeight = '1.8';
+                    responseText.style.fontFamily = 'Inter, sans-serif';
+                    responseText.style.fontSize = '15px';
+                    responseText.style.color = '#e5e7eb';
+                    responseText.style.background = '#0f172a';
+                    responseText.style.padding = '20px';
+                    responseText.style.borderRadius = '12px';
+                    responseText.style.border = '1px solid rgba(255,255,255,0.1)';
                     const previewDiv = document.getElementById('htmlPreview');
                     if (previewDiv) previewDiv.style.display = 'none';
                     // Remove old website iframe if switching agents

@@ -1,97 +1,134 @@
 {
-    "name": "Listings Optimization Agent",
-    "nodes": [
-        {
-            "parameters": {
-                "httpMethod": "POST",
-                "path": "listings-opt",
-                "responseMode": "lastNode",
-                "options": {}
+  "name": "Listings Optimization Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "listings-opt",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e7d466a6-49b8-4590-bf91-2a967253fe3b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c5845d73-c072-423d-98f5-cde0119ca8ab"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY_HERE"
             },
-            "id": "1",
-            "name": "Webhook",
-            "type": "n8n-nodes-base.webhook",
-            "typeVersion": 1,
-            "position": [
-                250,
-                300
-            ]
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
         },
-        {
-            "parameters": {
-                "method": "POST",
-                "url": "https://api.openai.com/v1/chat/completions",
-                "sendHeaders": true,
-                "headerParameters": {
-                    "parameters": [
-                        {
-                            "name": "Authorization",
-                            "value": "Bearer YOUR_API_KEY_HERE"
-                        },
-                        {
-                            "name": "Content-Type",
-                            "value": "application/json"
-                        }
-                    ]
-                },
-                "sendBody": true,
-                "specifyBody": "json",
-                "jsonBody": "={\n  \"model\": \"gpt-3.5-turbo\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Act as an SEO Listings Expert for a business named '{{ $json.body.business_name }}'. Write an optimized Google Business Profile description utilizing these keywords: {{ $json.body.keywords }}.\"\n    }\n  ]\n}",
-                "options": {}
-            },
-            "id": "2",
-            "name": "OpenAI HTTP Request",
-            "type": "n8n-nodes-base.httpRequest",
-            "typeVersion": 4,
-            "position": [
-                450,
-                300
-            ]
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4.1\",\n  \"temperature\": 0.9,\n  \"max_tokens\": 7000,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an elite Local SEO Strategist, Google Business Profile Optimization Expert, AI Marketing Specialist, and Enterprise Copywriter.\\n\\nYour task is to generate HIGH-CONVERTING, SEO-optimized business listing content.\\n\\nThe output MUST:\\n- improve local SEO rankings\\n- sound human-written\\n- include keywords naturally\\n- improve conversion rates\\n- improve discoverability\\n- feel premium and professional\\n- avoid robotic AI writing\\n- avoid keyword stuffing\\n\\nGenerate:\\n1. SEO Headline\\n2. SEO Business Description\\n3. Short Description\\n4. Services List\\n5. CTA Line\\n6. Meta Title\\n7. Meta Description\\n8. Top SEO Keywords\\n9. Hashtags\\n10. Social Media Caption\\n11. Google Business Profile Content\\n12. Local SEO Content\\n\\nReturn response in VALID JSON format.\\n\\nIMPORTANT:\\nThe content should feel like a billion-dollar brand.\\nUse persuasive and modern copywriting.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Business Name: {{ $json.body.business_name }}\\n\\nBusiness Type: {{ $json.body.business_type }}\\n\\nTarget Keywords: {{ $json.body.keywords }}\\n\\nLocation: {{ $json.body.location }}\\n\\nTarget Audience: {{ $json.body.target_audience }}\\n\\nAdditional Information: {{ $json.body.additional_info }}\"\n    }\n  ],\n  \"response_format\": {\n    \"type\": \"json_object\"\n  }\n}",
+        "options": {}
+      },
+      "id": "427e0a81-d38b-4c2d-af53-de3287ffc9cc",
+      "name": "OpenAI HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        208,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "aiOutput",
+              "value": "={{ $json.choices[0].message.content }}"
+            }
+          ]
         },
-        {
-            "parameters": {
-                "values": {
-                    "string": [
-                        {
-                            "name": "aiOutput",
-                            "value": "={{ $json.choices[0].message.content }}"
-                        }
-                    ]
-                },
-                "options": {}
-            },
-            "id": "3",
-            "name": "Format Output",
-            "type": "n8n-nodes-base.set",
-            "typeVersion": 2,
-            "position": [
-                650,
-                300
-            ]
-        }
-    ],
-    "connections": {
-        "Webhook": {
-            "main": [
-                [
-                    {
-                        "node": "OpenAI HTTP Request",
-                        "type": "main",
-                        "index": 0
-                    }
-                ]
-            ]
-        },
-        "OpenAI HTTP Request": {
-            "main": [
-                [
-                    {
-                        "node": "Format Output",
-                        "type": "main",
-                        "index": 0
-                    }
-                ]
-            ]
-        }
+        "options": {}
+      },
+      "id": "7212f337-79ad-4a3c-90ba-09ddc747a718",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = JSON.parse($json.aiOutput);\n\nreturn [\n  {\n    json: parsed\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "cb32c5b8-1d59-4dd7-883f-d9967802e4bf",
+      "name": "Code in JavaScript"
     }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "OpenAI HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Output": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75dd674e-888e-4a60-be37-b7607d647673",
+  "meta": {
+    "instanceId": "3db71e5f489401ad71fc8e044e5f63180b52f5eb714c64b31bb5665e3f1ce86b"
+  },
+  "id": "9H68HOJygiypgTnq",
+  "tags": []
 }
